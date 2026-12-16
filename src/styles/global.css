@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+html,
+body {
+  background: #050505;
+}
+
+/* Page still scrolls, but no visible scrollbar or thumb. */
+html {
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
