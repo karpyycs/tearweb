@@ -12,7 +12,7 @@
 </style>
 <div id="status" role="status">Loading Tear…</div>
 <script type="module">
-  import init from "./app.js?v=46a5fafec3c2";
+  import init from "./app.js?v=dea291d1e9c3";
 
   // The app says which recording to play and how loud its peak should be.
   let audio;
@@ -20,12 +20,21 @@
   async function load(file) {
     const bytes = await (await fetch(`./sounds/${file}`)).arrayBuffer();
     const buffer = await audio.decodeAudioData(bytes);
-    const data = buffer.getChannelData(0);
+    const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
     let peak = 0;
-    for (const v of data) peak = Math.max(peak, Math.abs(v));
+    for (const data of channels) for (const v of data) peak = Math.max(peak, Math.abs(v));
     // Recordings start with silence, which would be heard as a late click.
-    const start = Math.max(0, data.findIndex((v) => Math.abs(v) > peak * 0.002) / buffer.sampleRate - 0.002);
-    return { buffer, peak, start };
+    const edge = Math.round(buffer.sampleRate / 500);
+    const loud = Math.min(...channels.map((data) => data.findIndex((v) => Math.abs(v) > peak * 0.002)).filter((i) => i >= 0));
+    const first = Math.max(0, loud - edge);
+    // Soft edges, as in the desktop app. Without them every click opens with the same hard tick.
+    for (const data of channels) {
+      for (let i = 0; i < edge; i++) {
+        data[first + i] *= i / edge;
+        data[data.length - 1 - i] *= i / edge;
+      }
+    }
+    return { buffer, peak, start: first / buffer.sampleRate };
   }
   globalThis.__tearPlaySound = async (file, level) => {
     try {
@@ -54,7 +63,7 @@
     if (adapter && !(adapter.info?.isFallbackAdapter ?? adapter.isFallbackAdapter)) {
       globalThis.RUNE_CPU_FIRST = "off";
     }
-    await init({ module_or_path: "./app_bg.wasm?v=7bb48fcb8211" });
+    await init({ module_or_path: "./app_bg.wasm?v=f7947f2e4da9" });
     setTimeout(reveal, 8000);
     parent.postMessage("tear-ready", location.origin);
   } catch (error) {
