@@ -12,7 +12,7 @@
 </style>
 <div id="status" role="status">Loading Tear…</div>
 <script type="module">
-  import init from "./app.js?v=038d7ef73bbe";
+  import init from "./app.js?v=41bc866e0a4e";
 
   // The app says which recording to play and how loud its peak should be.
   let audio;
@@ -54,7 +54,7 @@
     if (adapter && !(adapter.info?.isFallbackAdapter ?? adapter.isFallbackAdapter)) {
       globalThis.RUNE_CPU_FIRST = "off";
     }
-    await init({ module_or_path: "./app_bg.wasm?v=9fc1ffffc7b5" });
+    await init({ module_or_path: "./app_bg.wasm?v=e0721ab7ce55" });
     setTimeout(reveal, 8000);
     parent.postMessage("tear-ready", location.origin);
   } catch (error) {
