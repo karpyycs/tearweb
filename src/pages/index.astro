@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import Snowfall from "../components/Snowfall.tsx";
+import TearPreview from "../components/TearPreview.astro";
 ---
 
 <!doctype html>
@@ -9,7 +10,7 @@ import Snowfall from "../components/Snowfall.tsx";
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0a0a0a" />
-    <title>blank</title>
+    <title>Tear</title>
   </head>
   <body class="bg-[#050505] text-neutral-200 antialiased">
     <Snowfall client:load />
@@ -19,7 +20,7 @@ import Snowfall from "../components/Snowfall.tsx";
     >
       <div class="flex h-[72px] items-center justify-between px-6 sm:px-10">
         <a
-          href="/"
+          href={import.meta.env.BASE_URL}
           class="pointer-events-auto flex items-center gap-2.5 text-white"
           aria-label="Tear home"
         >
@@ -46,8 +47,7 @@ import Snowfall from "../components/Snowfall.tsx";
           class="pointer-events-auto hidden items-center gap-10 text-base font-semibold text-neutral-200 sm:flex"
           aria-label="Site"
         >
-          <a href="#" class="transition-colors hover:text-white">Docs</a>
-          <a href="#" class="transition-colors hover:text-white">Download</a>
+          <a href="https://github.com/karpyycs/teartool/releases/latest" class="transition-colors hover:text-white">Download</a>
           <a
             href="https://github.com/karpyycs"
             target="_blank"
@@ -71,5 +71,30 @@ import Snowfall from "../components/Snowfall.tsx";
         </nav>
       </div>
     </header>
+
+    <main
+      class="font-inter relative flex flex-col items-center px-4 pb-20 pt-32 text-center sm:px-10 sm:pt-38"
+    >
+      <h1
+        class="max-w-[13ch] text-balance text-[40px] font-semibold leading-[1.02] tracking-[-0.035em] text-white sm:text-[64px]"
+      >
+        Open-source PC tweaking tool.
+      </h1>
+      <p class="mt-5 text-base text-neutral-400 sm:text-lg">
+        Optimize your computer with 1 click.
+      </p>
+      <a
+        href="https://github.com/karpyycs/teartool/releases/latest"
+        class="mt-7 inline-flex h-11 items-center gap-2 rounded-[9px] bg-[#2f6bf2] px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[#4179f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:bg-[#285fd9]"
+      >
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+          <path d="M0 0h6.6v6.6H0zM7.4 0H14v6.6H7.4zM0 7.4h6.6V14H0zM7.4 7.4H14V14H7.4z"></path>
+        </svg>
+        Download for Windows
+      </a>
+      <div class="mt-14 flex w-full justify-center sm:mt-16">
+        <TearPreview />
+      </div>
+    </main>
   </body>
 </html>

@@ -1,0 +1,1 @@
+export function playCue(file, peak) { globalThis.__tearPlaySound?.(file, peak); }

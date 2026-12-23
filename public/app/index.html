@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Tear</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  #status { position: fixed; inset: 0; display: grid; place-items: center; font: 13px system-ui; color: #8f8f8f; }
+</style>
+<div id="status" role="status">Loading Tear…</div>
+<script type="module">
+  import init from "./app.js?v=038d7ef73bbe";
+
+  // The app says which recording to play and how loud its peak should be.
+  let audio;
+  const sounds = new Map();
+  async function load(file) {
+    const bytes = await (await fetch(`./sounds/${file}`)).arrayBuffer();
+    const buffer = await audio.decodeAudioData(bytes);
+    const data = buffer.getChannelData(0);
+    let peak = 0;
+    for (const v of data) peak = Math.max(peak, Math.abs(v));
+    // Recordings start with silence, which would be heard as a late click.
+    const start = Math.max(0, data.findIndex((v) => Math.abs(v) > peak * 0.002) / buffer.sampleRate - 0.002);
+    return { buffer, peak, start };
+  }
+  globalThis.__tearPlaySound = async (file, level) => {
+    try {
+      audio ??= new AudioContext();
+      if (audio.state === "suspended") await audio.resume();
+      if (!sounds.has(file)) sounds.set(file, load(file));
+      const { buffer, peak, start } = await sounds.get(file);
+      const source = new AudioBufferSourceNode(audio, { buffer });
+      source.connect(new GainNode(audio, { gain: level / (peak || 1) })).connect(audio.destination);
+      source.start(0, start);
+    } catch {
+      sounds.delete(file);
+    }
+  };
+
+  const status = document.querySelector("#status");
+  try {
+    await init({ module_or_path: "./app_bg.wasm?v=18185bd9c8f2" });
+    status.remove();
+    parent.postMessage("tear-ready", location.origin);
+  } catch (error) {
+    status.textContent = "The preview could not start in this browser.";
+    console.error(error);
+  }
+</script>
+</html>

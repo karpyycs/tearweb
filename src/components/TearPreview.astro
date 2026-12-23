@@ -1,0 +1,99 @@
+---
+// The real Tear app as WebAssembly, in a frame of its own so it cannot lock the page's scrolling.
+// Its sidebar is see-through, and only while both sides use the same color scheme.
+// Built from the app repo: node web/build.mjs <this repo>/public/app
+const base = import.meta.env.BASE_URL;
+const app = base + (base.endsWith("/") ? "" : "/") + "app/index.html";
+---
+
+<div
+  id="tear-preview"
+  class="relative aspect-[900/680] w-full max-w-[900px] overflow-hidden rounded-[10px] bg-white/[0.05] backdrop-blur-[5px] backdrop-brightness-150 shadow-[0_30px_90px_rgba(0,0,0,0.7)] ring-1 ring-white/10"
+>
+  <iframe
+    title="Tear, interactive preview"
+    src={app}
+    width="900"
+    height="680"
+    class="absolute left-0 top-0 h-[680px] w-[900px] max-w-none origin-top-left border-0 [color-scheme:dark]"></iframe>
+</div>
+
+<script>
+  const MAX_TILT = 5;
+
+  const box = document.querySelector<HTMLElement>("#tear-preview");
+  const frame = box?.querySelector("iframe");
+  if (box && frame) {
+    // The app is laid out for 900 x 680, so a narrower page shows it smaller instead of squeezed.
+    new ResizeObserver(([entry]) => {
+      const scale = entry.contentRect.width / 900;
+      frame.style.transform = scale < 1 ? `scale(${scale})` : "";
+    }).observe(box);
+
+    const still = matchMedia("(prefers-reduced-motion: reduce), (hover: none)");
+    let targetX = 0;
+    let targetY = 0;
+    let x = 0;
+    let y = 0;
+    let last = 0;
+    let raf = 0;
+
+    const step = (now: number) => {
+      const blend = 1 - Math.exp(-Math.min(0.05, (now - last) / 1000) * 7);
+      last = now;
+      x += (targetX - x) * blend;
+      y += (targetY - y) * blend;
+      const moving = Math.abs(targetX - x) + Math.abs(targetY - y) > 0.002;
+      if (!moving) [x, y] = [targetX, targetY];
+      // No transform at rest keeps the app's text perfectly sharp.
+      box.style.transform =
+        x || y ? `perspective(1400px) rotateX(${-y * MAX_TILT}deg) rotateY(${x * MAX_TILT}deg)` : "";
+      raf = moving ? requestAnimationFrame(step) : 0;
+    };
+    const tilt = (nextX: number, nextY: number) => {
+      [targetX, targetY] = still.matches ? [0, 0] : [nextX, nextY];
+      if (raf) return;
+      last = performance.now();
+      raf = requestAnimationFrame(step);
+    };
+
+    // The page gets no pointer events above a frame, so they are read inside it. Its coordinates
+    // ignore the tilt, which keeps the tilt from chasing itself.
+    const SIDEBAR = 220;
+    const HEADER = 72;
+    let entered = false;
+    const watch = () => {
+      const app = frame.contentWindow;
+      const early = { capture: true, passive: true };
+      app?.addEventListener(
+        "pointermove",
+        (e) => tilt((e.clientX / 900) * 2 - 1, (e.clientY / 680) * 2 - 1),
+        early,
+      );
+      app?.addEventListener("pointerdown", () => (entered = true), early);
+      // The app takes every wheel event it gets, which would trap the page's scrolling. It only gets
+      // them once it is fully in view and has been clicked, and never over its sidebar.
+      app?.addEventListener(
+        "wheel",
+        (e) => {
+          const { top: above, bottom: below } = box.getBoundingClientRect();
+          const hidden = e.deltaY > 0 ? below > innerHeight + 1 : above < HEADER - 1;
+          if (e.ctrlKey || (entered && !hidden && e.clientX >= SIDEBAR)) return;
+          e.stopImmediatePropagation();
+          e.preventDefault();
+          const unit = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1;
+          const top = e.deltaY * unit;
+          // A mouse wheel jumps in big steps and needs smoothing; a trackpad is smooth already.
+          scrollBy({ top, behavior: Math.abs(top) >= 80 && !still.matches ? "smooth" : "instant" });
+        },
+        { capture: true, passive: false },
+      );
+    };
+    frame.addEventListener("load", watch);
+    if (frame.contentDocument?.readyState === "complete") watch();
+    box.addEventListener("pointerleave", () => {
+      entered = false;
+      tilt(0, 0);
+    });
+  }
+</script>

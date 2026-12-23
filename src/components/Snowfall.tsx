@@ -180,9 +180,9 @@ export default function Snowfall() {
       2,
       Math.max(0.4, (window.innerWidth * window.innerHeight) / (1280 * 800)),
     );
-    // The snowfield is three screens tall, so scrolling moves
+    // The snowfield is two screens tall, so scrolling moves
     // through it instead of scrolling past a fixed background.
-    const WORLD_VH = 3;
+    const WORLD_VH = 2;
     // One seamless 24s loop: every oscillation is a multiple of this.
     const LOOP_W = (Math.PI * 2) / 24000;
     let lastT = performance.now();
@@ -721,9 +721,6 @@ export default function Snowfall() {
         className="pointer-events-none fixed inset-0 opacity-[0.05]"
         style={{ backgroundImage: NOISE }}
       />
-      {/* Tall spacer so the page actually scrolls. The canvas stays
-          fixed behind it. Inline height: the class was not generated. */}
-      <div aria-hidden="true" style={{ height: "300vh" }} />
     </>
   );
 }
