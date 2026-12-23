@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="starting">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
@@ -7,6 +7,8 @@
 <style>
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
   #status { position: fixed; inset: 0; display: grid; place-items: center; font: 13px system-ui; color: #8f8f8f; }
+  canvas { transition: opacity 0.4s ease-out; }
+  .starting canvas { opacity: 0; }
 </style>
 <div id="status" role="status">Loading Tear…</div>
 <script type="module">
@@ -40,9 +42,20 @@
   };
 
   const status = document.querySelector("#status");
-  try {
-    await init({ module_or_path: "./app_bg.wasm?v=18185bd9c8f2" });
+  const reveal = () => {
     status.remove();
+    document.documentElement.classList.remove("starting");
+  };
+  addEventListener("runepresent", reveal, { once: true });
+  try {
+    // Rune draws on the CPU until the GPU is ready, which stalls the whole page for seconds. With a
+    // real GPU it starts there instead; other browsers still need the CPU.
+    const adapter = await navigator.gpu?.requestAdapter().catch(() => null);
+    if (adapter && !(adapter.info?.isFallbackAdapter ?? adapter.isFallbackAdapter)) {
+      globalThis.RUNE_CPU_FIRST = "off";
+    }
+    await init({ module_or_path: "./app_bg.wasm?v=9fc1ffffc7b5" });
+    setTimeout(reveal, 8000);
     parent.postMessage("tear-ready", location.origin);
   } catch (error) {
     status.textContent = "The preview could not start in this browser.";
