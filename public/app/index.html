@@ -54,7 +54,7 @@
     if (adapter && !(adapter.info?.isFallbackAdapter ?? adapter.isFallbackAdapter)) {
       globalThis.RUNE_CPU_FIRST = "off";
     }
-    await init({ module_or_path: "./app_bg.wasm?v=ba90e5c57d51" });
+    await init({ module_or_path: "./app_bg.wasm?v=7bb48fcb8211" });
     setTimeout(reveal, 8000);
     parent.postMessage("tear-ready", location.origin);
   } catch (error) {
